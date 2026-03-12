@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lung Cancer Prediction System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 700px;
+            width: 100%;
+            padding: 40px;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .upload-section {
+            margin-bottom: 30px;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-input-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            border: 2px dashed #667eea;
+            border-radius: 10px;
+            background: #f8f9ff;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #667eea;
+            font-weight: 500;
+            flex-direction: column;
+            text-align: center;
+        }
+
+        .file-input-label:hover {
+            background: #f0f2ff;
+            border-color: #764ba2;
+            color: #764ba2;
+        }
+
+        .file-input-label.dragover {
+            background: #e8ebff;
+            border-color: #764ba2;
+        }
+
+        .preview-container {
+            margin-top: 20px;
+            text-align: center;
+            display: none;
+        }
+
+        .preview-container.show {
+            display: block;
+        }
+
+        .image-preview {
+            max-width: 100%;
+            max-height: 300px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .filename {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .predict-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .predict-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .predict-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .clear-btn {
+            background: #e0e0e0;
+            color: #333;
+        }
+
+        .clear-btn:hover {
+            background: #d0d0d0;
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .results.show {
+            display: block;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        .result-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .prediction-class {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+
+        .confidence {
+            font-size: 18px;
+        }
+
+        .confidence-bar {
+            width: 100%;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 5px;
+            margin: 15px 0;
+            overflow: hidden;
+        }
+
+        .confidence-fill {
+            height: 100%;
+            background: white;
+            border-radius: 5px;
+            transition: width 0.5s ease;
+        }
+
+        .all-predictions {
+            background: #f8f9ff;
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+
+        .all-predictions h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .prediction-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+        }
+
+        .prediction-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .prediction-label {
+            color: #333;
+            font-weight: 500;
+        }
+
+        .prediction-value {
+            color: #667eea;
+            font-weight: bold;
+        }
+
+        .prediction-bar {
+            width: 150px;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            margin: 0 10px;
+            overflow: hidden;
+        }
+
+        .prediction-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .error-message {
+            background: #fee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        /* Explanation Section Styles */
+        .explanation-section {
+            display: none;
+            margin-top: 30px;
+            background: #f8f9ff;
+            border-radius: 10px;
+            padding: 25px;
+            border-left: 4px solid #667eea;
+        }
+
+        .explanation-section.show {
+            display: block;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        .explanation-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .explanation-header h3 {
+            margin-left: 10px;
+            font-size: 18px;
+        }
+
+        .explanation-content {
+            color: #333;
+            line-height: 1.6;
+            font-size: 14px;
+            white-space: pre-line;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            border: 1px solid #e0e0e0;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .explanation-content h4 {
+            color: #667eea;
+            margin-top: 15px;
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+
+        .explanation-content ul {
+            padding-left: 20px;
+            margin: 10px 0;
+        }
+
+        .explanation-content li {
+            margin-bottom: 5px;
+        }
+
+        .loading-explanation {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading-explanation.show {
+            display: block;
+        }
+
+        .explanation-error {
+            background: #fff5f5;
+            color: #c53030;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 10px;
+            border-left: 4px solid #fc8181;
+            display: none;
+        }
+
+        .warning-note {
+            background: #fff3cd;
+            color: #856404;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border-left: 4px solid #ffc107;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .warning-note strong {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 22px;
+            }
+
+            .button-group {
+                flex-direction: column;
+            }
+
+            .prediction-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 10px;
+            }
+
+            .prediction-bar {
+                width: 100%;
+                margin: 5px 0;
+            }
+
+            .explanation-content {
+                max-height: 300px;
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🫁 Lung Cancer Prediction System</h1>
+            <p>Upload a lung CT scan or X-ray image for AI-powered cancer detection</p>
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+
+        <div class="upload-section">
+            <div class="file-input-wrapper">
+                <input type="file" id="fileInput" class="file-input" accept="image/*">
+                <label for="fileInput" class="file-input-label" id="fileInputLabel">
+                    📁 Click to upload or drag and drop
+                    <br>
+                    <small>(PNG, JPG, JPEG, GIF, BMP)</small>
+                </label>
+            </div>
+
+            <div class="preview-container" id="previewContainer">
+                <img id="imagePreview" class="image-preview" alt="Preview">
+                <div class="filename" id="filename"></div>
+            </div>
+        </div>
+
+        <div class="button-group">
+            <button class="predict-btn" id="predictBtn" disabled>🔍 Detect Cancer</button>
+            <button class="clear-btn" id="clearBtn">🔄 Clear</button>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <div class="loading-text">Analyzing image with AI...</div>
+        </div>
+
+        <div class="results" id="results">
+            <div class="result-card">
+                <div class="prediction-class" id="predictionClass"></div>
+                <div class="confidence">
+                    Confidence: <span id="confidenceValue"></span>%
+                </div>
+                <div class="confidence-bar">
+                    <div class="confidence-fill" id="confidenceFill"></div>
+                </div>
+            </div>
+
+            <div class="all-predictions">
+                <h3>📊 All Predictions</h3>
+                <div id="allPredictions"></div>
+            </div>
+
+            <div class="explanation-section" id="explanationSection">
+                <div class="explanation-header">
+                    <span>🤖</span>
+                    <h3>AI Explanation</h3>
+                </div>
+                <div class="loading-explanation" id="loadingExplanation">
+                    <div class="spinner"></div>
+                    <div class="loading-text">Generating detailed explanation...</div>
+                </div>
+                <div class="explanation-content" id="explanationContent"></div>
+                <div class="explanation-error" id="explanationError"></div>
+            </div>
+
+            <div class="warning-note">
+                <strong>⚠️ Important Medical Disclaimer</strong>
+                This AI tool is for informational purposes only and is not a substitute for professional medical advice, diagnosis, or treatment. Always consult with a qualified healthcare provider for any health concerns.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const fileInputLabel = document.getElementById('fileInputLabel');
+        const previewContainer = document.getElementById('previewContainer');
+        const imagePreview = document.getElementById('imagePreview');
+        const filename = document.getElementById('filename');
+        const predictBtn = document.getElementById('predictBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const results = document.getElementById('results');
+        const errorMessage = document.getElementById('errorMessage');
+        const loading = document.getElementById('loading');
+        const loadingExplanation = document.getElementById('loadingExplanation');
+        const explanationSection = document.getElementById('explanationSection');
+        const explanationContent = document.getElementById('explanationContent');
+        const explanationError = document.getElementById('explanationError');
+
+        let selectedFile = null;
+
+        // File input change handler
+        fileInput.addEventListener('change', handleFileSelect);
+
+        // Drag and drop handlers
+        fileInputLabel.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            fileInputLabel.classList.add('dragover');
+        });
+
+        fileInputLabel.addEventListener('dragleave', () => {
+            fileInputLabel.classList.remove('dragover');
+        });
+
+        fileInputLabel.addEventListener('drop', (e) => {
+            e.preventDefault();
+            fileInputLabel.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                handleFileSelect();
+            }
+        });
+
+        function handleFileSelect() {
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            // Validate file type
+            if (!file.type.startsWith('image/')) {
+                showError('Please select a valid image file');
+                return;
+            }
+
+            // Validate file size (max 10MB)
+            if (file.size > 10 * 1024 * 1024) {
+                showError('File size too large. Maximum size is 10MB.');
+                return;
+            }
+
+            selectedFile = file;
+            hideError();
+            results.classList.remove('show');
+            explanationSection.classList.remove('show');
+
+            // Show preview
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                imagePreview.src = e.target.result;
+                filename.textContent = `${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+                previewContainer.classList.add('show');
+                predictBtn.disabled = false;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        predictBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            loading.classList.add('show');
+            loadingExplanation.classList.add('show');
+            predictBtn.disabled = true;
+            hideError();
+            hideExplanationError();
+
+            try {
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayResults(data);
+                } else {
+                    showError(data.error || 'Prediction failed. Please try again.');
+                }
+            } catch (error) {
+                showError('Error connecting to server: ' + error.message);
+            } finally {
+                loading.classList.remove('show');
+                loadingExplanation.classList.remove('show');
+                predictBtn.disabled = false;
+            }
+        });
+
+        clearBtn.addEventListener('click', () => {
+            fileInput.value = '';
+            selectedFile = null;
+            previewContainer.classList.remove('show');
+            results.classList.remove('show');
+            explanationSection.classList.remove('show');
+            predictBtn.disabled = true;
+            hideError();
+            hideExplanationError();
+        });
+
+        function displayResults(data) {
+            const predictionClass = document.getElementById('predictionClass');
+            const confidenceValue = document.getElementById('confidenceValue');
+            const confidenceFill = document.getElementById('confidenceFill');
+            const allPredictions = document.getElementById('allPredictions');
+
+            // Set prediction text with appropriate emoji
+            const emoji = data.predicted_class === 'Normal' ? '✅' : '⚠️';
+            predictionClass.textContent = `${emoji} ${data.predicted_class}`;
+            confidenceValue.textContent = data.confidence;
+            confidenceFill.style.width = data.confidence + '%';
+
+            // Display all predictions
+            let predictionsHTML = '';
+            for (const [label, value] of Object.entries(data.all_predictions)) {
+                const percentage = value.toFixed(2);
+                const isPredicted = label === data.predicted_class;
+                predictionsHTML += `
+                    <div class="prediction-item" style="${isPredicted ? 'border: 2px solid #667eea;' : ''}">
+                        <span class="prediction-label">${isPredicted ? '🏆 ' : ''}${label}</span>
+                        <div class="prediction-bar">
+                            <div class="prediction-bar-fill" style="width: ${percentage}%"></div>
+                        </div>
+                        <span class="prediction-value">${percentage}%</span>
+                    </div>
+                `;
+            }
+            allPredictions.innerHTML = predictionsHTML;
+
+            // Display explanation
+            if (data.explanation) {
+                explanationContent.innerHTML = formatExplanation(data.explanation);
+                explanationSection.classList.add('show');
+            } else {
+                showExplanationError('No explanation available for this prediction.');
+            }
+
+            results.classList.add('show');
+            window.scrollTo({
+                top: document.body.scrollHeight,
+                behavior: 'smooth'
+            });
+        }
+
+        function formatExplanation(text) {
+            // Format markdown-like text to HTML
+            let formatted = text
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/## (.*?)\n/g, '<h4>$1</h4>')
+                .replace(/# (.*?)\n/g, '<h4>$1</h4>')
+                .replace(/\n\n/g, '</p><p>')
+                .replace(/\n/g, '<br>')
+                .replace(/\d\.\s(.*?)(?=\n|$)/g, '<li>$1</li>')
+                .replace(/\-\s(.*?)(?=\n|$)/g, '<li>$1</li>')
+                .replace(/<li>.*<\/li>/g, (match) => {
+                    if (match.includes('<ul>')) return match;
+                    return `<ul>${match}</ul>`;
+                });
+
+            // Wrap in paragraph if not already wrapped
+            if (!formatted.startsWith('<p>') && !formatted.startsWith('<h4>')) {
+                formatted = `<p>${formatted}</p>`;
+            }
+
+            // Add disclaimer if not present
+            if (!formatted.toLowerCase().includes('disclaimer') && !formatted.toLowerCase().includes('consult')) {
+                formatted += '<p><strong>Disclaimer:</strong> This AI-generated explanation is for informational purposes only. Always consult with a medical professional for diagnosis and treatment.</p>';
+            }
+
+            return formatted;
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.classList.add('show');
+        }
+
+        function hideError() {
+            errorMessage.classList.remove('show');
+        }
+
+        function showExplanationError(message) {
+            explanationError.textContent = message;
+            explanationError.style.display = 'block';
+        }
+
+        function hideExplanationError() {
+            explanationError.style.display = 'none';
+        }
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            // Ctrl/Cmd + O to open file dialog
+            if ((e.ctrlKey || e.metaKey) && e.key === 'o') {
+                e.preventDefault();
+                fileInput.click();
+            }
+            // Escape to clear
+            if (e.key === 'Escape') {
+                clearBtn.click();
+            }
+            // Enter to predict if file is selected
+            if (e.key === 'Enter' && selectedFile && !predictBtn.disabled) {
+                predictBtn.click();
+            }
+        });
+
+        // Add file input label click effect
+        fileInputLabel.addEventListener('click', () => {
+            fileInputLabel.style.transform = 'scale(0.98)';
+            setTimeout(() => {
+                fileInputLabel.style.transform = 'scale(1)';
+            }, 150);
+        });
+    </script>
+</body>
+</html>
